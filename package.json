@@ -8,7 +8,15 @@
     "build": "tsc",
     "watch": "tsc -w",
     "test": "jest",
-    "cdk": "cdk"
+    "cdk": "cdk",
+
+    "deploy:infra": "cdk deploy '*-InfraStack' --require-approval never",
+
+    "deploy:backend": "cdk deploy '*-DatabaseStack' '*-AgentcoreStack' '*-CognitoAuthStack' '*-BackendStack' --require-approval never",
+
+    "deploy:frontend": "cd resources/frontend && npm install && npm run build && cd ../.. && cdk deploy '*-FrontendStack' --require-approval never",
+
+    "deploy:all": "npm run deploy:infra && npm run deploy:backend && npm run deploy:frontend"
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",

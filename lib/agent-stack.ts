@@ -27,6 +27,8 @@ import { Asset } from "aws-cdk-lib/aws-s3-assets";
 import * as agentcore from "@aws-cdk/aws-bedrock-agentcore-alpha";
 
 export class AgentStack extends Stack {
+  /** ARN of the AgentCore runtime — used by BackendStack to invoke the agent */
+  public readonly agentRuntimeArn: string;
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
@@ -207,6 +209,13 @@ export class AgentStack extends Stack {
     });
 
     runtime.node.addDependency(triggerBuild);
-    
+
+    this.agentRuntimeArn = runtime.agentRuntimeArn;
+
+    new CfnOutput(this, "AgentRuntimeArn", {
+      value: this.agentRuntimeArn,
+      description: "AgentCore runtime ARN",
+      exportName: `${this.stackName}-agent-runtime-arn`,
+    });
   }
 }

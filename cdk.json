@@ -17,6 +17,16 @@
     ]
   },
   "context": {
+    "teamName": "dinocloud",
+    "appName": "agentcore-workshop",
+    "environment": "dev",
+    "frontendUrl": "http://localhost:3000",
+    "tags": {
+      "Project": "agentcore-workshop",
+      "Team": "dinocloud",
+      "Environment": "dev",
+      "ManagedBy": "cdk"
+    },
     "@aws-cdk/aws-signer:signingProfileNamePassedToCfn": true,
     "@aws-cdk/aws-ecs-patterns:secGroupsDisablesImplicitOpenListener": true,
     "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
