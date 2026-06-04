@@ -1,5 +1,5 @@
 {
-  "app": "npx ts-node --prefer-ts-exts bin/agentcoretest.ts",
+  "app": "npx ts-node --prefer-ts-exts bin/agentcoreworkshop.ts",
   "watch": {
     "include": [
       "**"

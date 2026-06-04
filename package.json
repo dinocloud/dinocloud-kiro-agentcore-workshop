@@ -2,7 +2,7 @@
   "name": "agentcoretest",
   "version": "0.1.0",
   "bin": {
-    "agentcoretest": "bin/agentcoretest.js"
+    "agentcoreworkshop": "bin/agentcoreworkshop.js"
   },
   "scripts": {
     "build": "tsc",

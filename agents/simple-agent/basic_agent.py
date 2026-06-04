@@ -4,11 +4,26 @@ from strands.models import BedrockModel
 
 app = BedrockAgentCoreApp()
 
+# ---------------------------------------------------------------------------
+# Anthropic Claude model IDs available on Amazon Bedrock (on-demand throughput)
+# Full list: https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids-arns.html
+#
+# Claude 4 family
+#   anthropic.claude-opus-4-6-v1                      (Claude Opus 4.6)
+#   anthropic.claude-sonnet-4-6                        (Claude Sonnet 4.6)
+#   anthropic.claude-opus-4-5-20251101-v1:0            (Claude Opus 4.5)
+#   anthropic.claude-sonnet-4-5-20250929-v1:0          (Claude Sonnet 4.5)
+#   anthropic.claude-haiku-4-5-20251001-v1:0           (Claude Haiku 4.5)
+#   anthropic.claude-opus-4-20250514-v1:0              (Claude Opus 4)
+#   anthropic.claude-sonnet-4-20250514-v1:0            (Claude Sonnet 4)
+#
+# ---------------------------------------------------------------------------
+
 
 def create_basic_agent() -> Agent:
     """Create a basic agent with simple functionality"""
 
-    model_id = "anthropic.claude-sonnet-4-5-20250514-v1:0"
+    model_id = "anthropic.claude-haiku-4-5-20251001-v1:0"
     region = "us-east-1"
 
     logger.info(f"Creating agent with model: {model_id} in region: {region}")

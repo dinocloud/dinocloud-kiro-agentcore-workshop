@@ -26,7 +26,7 @@ import { Function, Runtime, Code } from "aws-cdk-lib/aws-lambda";
 import { Asset } from "aws-cdk-lib/aws-s3-assets";
 import * as agentcore from "@aws-cdk/aws-bedrock-agentcore-alpha";
 
-export class AgentcoretestStack extends Stack {
+export class AgentStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
@@ -152,13 +152,13 @@ export class AgentcoretestStack extends Stack {
     });
 
     // Lambda function to trigger and wait for CodeBuild
+    // Code.fromAsset points only to the infra_utils directory to avoid
+    // packaging the entire project root (which exceeds Lambda's 250 MB limit).
     const buildTriggerFunction = new Function(this, "BuildTriggerFunction", {
       runtime: Runtime.PYTHON_3_13,
-      handler: "infra_utils.build_trigger_lambda.handler",
+      handler: "build_trigger_lambda.handler",
       timeout: Duration.minutes(15),
-      code: Code.fromAsset(".", {
-        exclude: ["*.pyc", "__pycache__", "cdk.out"],
-      }),
+      code: Code.fromAsset("./infra_utils"),
       initialPolicy: [
         new PolicyStatement({
           effect: Effect.ALLOW,
