@@ -18,5 +18,5 @@ export const handler = async (event, context) => {
 
   await sleep(2000);
 
-  return `Un mago nunca llega tarde, ${name}, ni tampoco llega temprano. Llega precisamente cuando quiere.`;
+  return `Un mago nunca llega tarde, ${name}, tampoco temprano, sino precisamente cuando es el momento.`;
 };

@@ -18,7 +18,7 @@ app = BedrockAgentCoreApp()
 # Full list: https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards-anthropic.html
 # ---------------------------------------------------------------------------
 
-MODEL_ID = os.environ.get("MODEL_ID", "us.anthropic.claude-haiku-4-5-20251001-v1:0")
+MODEL_ID = "amazon.nova-pro-v1:0"
 REGION = os.environ.get("AGENT_REGION", os.environ.get("AWS_REGION", "us-east-1"))
 
 

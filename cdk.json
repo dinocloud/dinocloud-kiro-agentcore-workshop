@@ -17,15 +17,15 @@
     ]
   },
   "context": {
-    "teamName": "dino",
-    "appName": "workshop",
+    "teamName": "martin",
+    "appName": "testworkshop",
     "environment": "dev",
     "frontendUrl": "http://localhost:3000,https://d3rstfqw6mw710.cloudfront.net",
     "tags": {
       "Project": "agentcore-workshop",
-      "Team": "dino",
+      "Team": "Martin L",
       "Environment": "dev",
-      "ManagedBy": "DinoCloud"
+      "ManagedBy": "Martin Lubo"
     },
     "@aws-cdk/aws-signer:signingProfileNamePassedToCfn": true,
     "@aws-cdk/aws-ecs-patterns:secGroupsDisablesImplicitOpenListener": true,
