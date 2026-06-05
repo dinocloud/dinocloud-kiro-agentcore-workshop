@@ -29,20 +29,22 @@ import * as agentcore from "@aws-cdk/aws-bedrock-agentcore-alpha";
 export class AgentStack extends Stack {
   /** ARN of the AgentCore runtime — used by BackendStack to invoke the agent */
   public readonly agentRuntimeArn: string;
+  
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
-    // Placeholder for parameters (you may want to add CfnParameters)
-    const imageTag = "latest";
-    const agentName = "basic-agent";
-    const networkMode = "BRIDGE";
-
     const sourceAsset = new Asset(this, "SourceAsset", {
-      path: "./agents/simple-agent",
+      path: "./agents/agent",
     });
 
+    // Tag the image with the source hash (not "latest") so every code change
+    // produces a unique tag. This forces the AgentCore runtime to reference a
+    // new artifact and re-pull the rebuilt image instead of serving a stale
+    // cached one.
+    const imageTag = sourceAsset.assetHash;
+
     const ecrRepository = new Repository(this, "ECRRepository", {
-      repositoryName: `${this.stackName.toLowerCase()}-basic-agent`,
+      repositoryName: `${this.stackName.toLowerCase()}-agent`,
       imageScanOnPush: true,
       imageTagMutability: TagMutability.MUTABLE,
       removalPolicy: RemovalPolicy.DESTROY,
@@ -50,7 +52,7 @@ export class AgentStack extends Stack {
     });
 
     const codebuildRole = new Role(this, "CodeBuildRole", {
-      roleName: `${this.stackName}-codebuild-role`,
+      roleName: `${this.stackName.replace(/-/g, "_")}-codebuild-role`,
       assumedBy: new ServicePrincipal("codebuild.amazonaws.com"),
       inlinePolicies: {
         CodeBuildPolicy: new PolicyDocument({
@@ -175,6 +177,10 @@ export class AgentStack extends Stack {
       serviceToken: buildTriggerFunction.functionArn,
       properties: {
         ProjectName: buildProject.projectName,
+        // Re-trigger the CodeBuild run whenever the agent source changes.
+        // Without this, the CustomResource only fires on first create and the
+        // Docker image (tagged :latest) is never rebuilt on subsequent deploys.
+        SourceHash: sourceAsset.assetHash,
       },
     });
 
@@ -201,9 +207,41 @@ export class AgentStack extends Stack {
       agentcore.AgentRuntimeArtifact.fromEcrRepository(ecrRepository, imageTag);
 
     
+    // AgentCore Memory: short-term + long-term (summary, user preferences, semantic facts)
+    const memory = new agentcore.Memory(this, "AgentMemory", {
+      memoryName: `${this.stackName.replace(/-/g, "_")}_memory`,
+      description: "Memory for the agent (STM + LTM)",
+      expirationDuration: Duration.days(90),
+      memoryStrategies: [
+        agentcore.MemoryStrategy.usingBuiltInSummarization(),
+        agentcore.MemoryStrategy.usingBuiltInUserPreference(),
+        agentcore.MemoryStrategy.usingBuiltInSemantic(),
+      ],
+    });
+
+    // Allow the runtime to read/write events and retrieve LTM records
+    memory.grantWrite(agentRole);
+    memory.grantRead(agentRole);
+
+    //  const gateway = new agentcore.Gateway(this, "AgentGateway", {
+    //   gatewayName: `${this.stackName.replace(/-/g, "_")}_gateway`,
+    //   description: "MCP gateway for the PSSA agent",
+    //   protocolConfiguration: new agentcore.McpProtocolConfiguration({
+    //     instructions: "Use this gateway to access PSSA agent tools",
+    //     searchType: agentcore.McpGatewaySearchType.SEMANTIC,
+    //     supportedVersions: [agentcore.MCPProtocolVersion.MCP_2025_03_26],
+    //   }),
+    //   authorizerConfiguration: agentcore.GatewayAuthorizer.usingCognito({
+    //     userPool,
+    //     allowedClients: [gatewayM2MClient],
+    //     allowedScopes: ["agentcore-gateway/invoke"],
+    //   }),
+    // });
+
     // Create runtime using the built image
-    const runtime = new agentcore.Runtime(this, "SimpleAgentRuntime", {
-      runtimeName: "mySimpleAgent",
+    const runtimeName = `${this.stackName.replace(/-/g, "_")}_agent`;
+    const runtime = new agentcore.Runtime(this, "AgentRuntime", {
+      runtimeName,
       agentRuntimeArtifact: agentRuntimeArtifact,
       executionRole: agentRole,
     });

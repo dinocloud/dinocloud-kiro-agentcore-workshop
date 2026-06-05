@@ -16,9 +16,8 @@ import {
   PriceClass,
   SecurityPolicyProtocol,
   HttpVersion,
-  OriginAccessIdentity,
 } from "aws-cdk-lib/aws-cloudfront";
-import { S3Origin } from "aws-cdk-lib/aws-cloudfront-origins";
+import { S3BucketOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 
 /**
  * InfraStack
@@ -50,11 +49,9 @@ export class InfraStack extends Stack {
       autoDeleteObjects: true,
     });
 
-    // ── Origin Access Identity ─────────────────────────────────────────────
-    const oai = new OriginAccessIdentity(this, "OAI", {
-      comment: `OAI for ${this.stackName}`,
-    });
-    bucket.grantRead(oai);
+    // ── Origin Access Control (replaces deprecated OAI) ───────────────────
+    // S3BucketOrigin.withOriginAccessControl() creates an OAC automatically
+    // and grants CloudFront read access to the bucket.
 
     // ── CloudFront distribution ────────────────────────────────────────────
     const dist = new Distribution(this, "Distribution", {
@@ -64,7 +61,7 @@ export class InfraStack extends Stack {
       minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2021,
       httpVersion: HttpVersion.HTTP2_AND_3,
       defaultBehavior: {
-        origin: new S3Origin(bucket, { originAccessIdentity: oai }),
+        origin: S3BucketOrigin.withOriginAccessControl(bucket),
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         allowedMethods: AllowedMethods.ALLOW_GET_HEAD_OPTIONS,
         cachePolicy: CachePolicy.CACHING_OPTIMIZED,

@@ -33,7 +33,7 @@ export class BackendStack extends Stack {
   constructor(scope: Construct, id: string, props: BackendStackProps) {
     super(scope, id, props);
 
-    const lambdasDir = path.join(__dirname, "../resources/lambdas");
+    const backendDir = path.join(__dirname, "../resources/backend");
 
     // ── Cognito authorizer ─────────────────────────────────────────────────
     const authorizer = new CognitoUserPoolsAuthorizer(this, "CognitoAuthorizer", {
@@ -49,9 +49,9 @@ export class BackendStack extends Stack {
     // ── Lambda: agent invoke ───────────────────────────────────────────────
     const agentInvokeFn = new Function(this, "AgentInvokeFunction", {
       functionName: `${this.stackName}-agent-invoke`,
-      runtime: Runtime.PYTHON_3_13,
-      handler: "agent_invoke.handler",
-      code: Code.fromAsset(path.join(lambdasDir, "agent_invoke")),
+      runtime: Runtime.NODEJS_22_X,
+      handler: "index.handler",
+      code: Code.fromAsset(path.join(backendDir, "agent_invoke")),
       timeout: Duration.minutes(5),
       environment: {
         AGENT_RUNTIME_ARN: props.agentRuntimeArn,
@@ -65,16 +65,33 @@ export class BackendStack extends Stack {
           "bedrock-agentcore:InvokeAgentRuntime",
           "bedrock-agentcore:InvokeAgentRuntimeWithResponseStream",
         ],
-        resources: [props.agentRuntimeArn],
+        resources: [
+          props.agentRuntimeArn,
+          `${props.agentRuntimeArn}/*`,
+        ],
       })
     );
+
+    // ── Lambda: status check (public, no auth) ────────────────────────────
+    const statusFn = new Function(this, "StatusFunction", {
+      functionName: `${this.stackName}-status`,
+      runtime: Runtime.NODEJS_22_X,
+      handler: "index.handler",
+      code: Code.fromAsset(path.join(backendDir, "status")),
+      timeout: Duration.seconds(10),
+      environment: {
+        USER_TABLE_NAME: props.userTable.tableName,
+      },
+    });
+
+    props.userTable.grantReadData(statusFn);
 
     // ── Lambda: user data (read + write) ───────────────────────────────────
     const userDataFn = new Function(this, "UserDataFunction", {
       functionName: `${this.stackName}-user-data`,
-      runtime: Runtime.PYTHON_3_13,
-      handler: "user_data.handler",
-      code: Code.fromAsset(path.join(lambdasDir, "user_data")),
+      runtime: Runtime.NODEJS_22_X,
+      handler: "index.handler",
+      code: Code.fromAsset(path.join(backendDir, "user_data")),
       timeout: Duration.seconds(30),
       environment: {
         USER_TABLE_NAME: props.userTable.tableName,
@@ -99,6 +116,10 @@ export class BackendStack extends Stack {
         ],
       },
     });
+
+    // GET /status  — public health + config check (no Cognito auth)
+    const statusResource = api.root.addResource("status");
+    statusResource.addMethod("GET", new LambdaIntegration(statusFn));
 
     // POST /agent/invoke  — send a prompt to the AgentCore runtime
     const agentResource = api.root.addResource("agent");

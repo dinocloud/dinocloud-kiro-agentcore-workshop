@@ -17,10 +17,10 @@
     ]
   },
   "context": {
-    "teamName": "dinocloud",
-    "appName": "agentcore-workshop",
+    "teamName": "dino",
+    "appName": "workshop",
     "environment": "dev",
-    "frontendUrl": "http://localhost:3000",
+    "frontendUrl": "http://localhost:3000,https://d6qsydgnr4o8a.cloudfront.net",
     "tags": {
       "Project": "agentcore-workshop",
       "Team": "dinocloud",
