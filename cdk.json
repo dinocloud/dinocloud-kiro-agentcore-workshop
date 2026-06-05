@@ -1,5 +1,5 @@
 {
-  "app": "npx ts-node --prefer-ts-exts bin/agentcoretest.ts",
+  "app": "npx ts-node --prefer-ts-exts bin/agentcoreworkshop.ts",
   "watch": {
     "include": [
       "**"
@@ -17,6 +17,16 @@
     ]
   },
   "context": {
+    "teamName": "dino",
+    "appName": "workshop",
+    "environment": "dev",
+    "frontendUrl": "http://localhost:3000,https://d3rstfqw6mw710.cloudfront.net",
+    "tags": {
+      "Project": "agentcore-workshop",
+      "Team": "dino",
+      "Environment": "dev",
+      "ManagedBy": "DinoCloud"
+    },
     "@aws-cdk/aws-signer:signingProfileNamePassedToCfn": true,
     "@aws-cdk/aws-ecs-patterns:secGroupsDisablesImplicitOpenListener": true,
     "@aws-cdk/aws-lambda:recognizeLayerVersion": true,

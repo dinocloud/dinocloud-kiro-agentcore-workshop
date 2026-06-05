@@ -1,0 +1,5 @@
+strands-agents
+boto3
+bedrock-agentcore
+mcp
+requests
