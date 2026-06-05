@@ -3,6 +3,9 @@
 *.d.ts
 node_modules
 
+# Include frontend source files (overrides *.js exclusion above)
+!resources/frontend/src/**
+
 # CDK asset staging directory
 .cdk.staging
 cdk.out
