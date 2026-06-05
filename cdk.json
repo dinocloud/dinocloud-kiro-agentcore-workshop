@@ -20,12 +20,12 @@
     "teamName": "dino",
     "appName": "workshop",
     "environment": "dev",
-    "frontendUrl": "http://localhost:3000,https://d6qsydgnr4o8a.cloudfront.net",
+    "frontendUrl": "http://localhost:3000,https://d3rstfqw6mw710.cloudfront.net",
     "tags": {
       "Project": "agentcore-workshop",
-      "Team": "dinocloud",
+      "Team": "dino",
       "Environment": "dev",
-      "ManagedBy": "cdk"
+      "ManagedBy": "DinoCloud"
     },
     "@aws-cdk/aws-signer:signingProfileNamePassedToCfn": true,
     "@aws-cdk/aws-ecs-patterns:secGroupsDisablesImplicitOpenListener": true,
