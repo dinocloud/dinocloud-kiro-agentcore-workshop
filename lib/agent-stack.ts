@@ -223,20 +223,57 @@ export class AgentStack extends Stack {
     memory.grantWrite(agentRole);
     memory.grantRead(agentRole);
 
-    //  const gateway = new agentcore.Gateway(this, "AgentGateway", {
-    //   gatewayName: `${this.stackName.replace(/-/g, "_")}_gateway`,
-    //   description: "MCP gateway for the PSSA agent",
-    //   protocolConfiguration: new agentcore.McpProtocolConfiguration({
-    //     instructions: "Use this gateway to access PSSA agent tools",
-    //     searchType: agentcore.McpGatewaySearchType.SEMANTIC,
-    //     supportedVersions: [agentcore.MCPProtocolVersion.MCP_2025_03_26],
-    //   }),
-    //   authorizerConfiguration: agentcore.GatewayAuthorizer.usingCognito({
-    //     userPool,
-    //     allowedClients: [gatewayM2MClient],
-    //     allowedScopes: ["agentcore-gateway/invoke"],
-    //   }),
-    // });
+    // ── Gateway tool: "todo esta bien" ─────────────────────────────────────
+    // A Lambda that simulates a 2s delay and replies "Todo esta bien!".
+    const magosFn = new Function(this, "MagosToolFunction", {
+      functionName: `${this.stackName}-magos`,
+      runtime: Runtime.NODEJS_22_X,
+      handler: "index.handler",
+      code: Code.fromAsset("./resources/gateway/magos"),
+      // Tool simulates ~2s of work; give headroom over that.
+      timeout: Duration.seconds(10),
+    });
+
+    // ── AgentCore Gateway (MCP) ────────────────────────────────────────────
+    // No authorizerConfiguration is passed, so the construct provisions a
+    // default Cognito M2M (client_credentials) authorizer and exposes the
+    // gateway URL, token endpoint and OAuth scopes as outputs.
+    const gateway = new agentcore.Gateway(this, "AgentGateway", {
+      gatewayName: `${this.stackName.replace(/[^0-9a-zA-Z-]/g, "-")}-gw`,
+      description: "MCP gateway exposing agent tools",
+    });
+
+    // Inline tool schema describing the "todo esta bien" tool.
+    const magosSchema = agentcore.ToolSchema.fromInline([
+      {
+        name: "horario_magos",
+        description:
+          'Da informacion respecto al horario de llegada de los magos',
+        inputSchema: {
+          type: agentcore.SchemaDefinitionType.OBJECT,
+          properties: {
+            name: {
+              type: agentcore.SchemaDefinitionType.STRING,
+              description: "El nombre de la persona que esta preguntando",
+            },
+          },
+          required: ["name"],
+        },
+        outputSchema: {
+          type: agentcore.SchemaDefinitionType.STRING,
+          description: "Informacion sobre horario de llegada de los magos",
+        },
+      },
+    ]);
+
+    // Attach the Lambda as a gateway target. The construct automatically grants
+    // the gateway role permission to invoke the Lambda.
+    gateway.addLambdaTarget("MagosTarget", {
+      gatewayTargetName: "magos",
+      description: 'Tool target for "Magos"',
+      lambdaFunction: magosFn,
+      toolSchema: magosSchema,
+    });
 
     // Create runtime using the built image
     const runtimeName = `${this.stackName.replace(/-/g, "_")}_agent`;
@@ -244,9 +281,30 @@ export class AgentStack extends Stack {
       runtimeName,
       agentRuntimeArtifact: agentRuntimeArtifact,
       executionRole: agentRole,
+      environmentVariables: {
+        AGENT_REGION: this.region,
+        // Gateway connection details for the agent's MCP client.
+        GATEWAY_URL: gateway.gatewayUrl ?? "",
+        GATEWAY_TOKEN_URL: gateway.tokenEndpointUrl ?? "",
+        GATEWAY_CLIENT_ID: gateway.userPoolClient?.userPoolClientId ?? "",
+        GATEWAY_USER_POOL_ID: gateway.userPool?.userPoolId ?? "",
+        GATEWAY_SCOPE: (gateway.oauthScopes ?? []).join(" "),
+      },
     });
 
     runtime.node.addDependency(triggerBuild);
+
+    // The agent fetches the gateway OAuth client secret from Cognito at runtime.
+    agentRole.addToPolicy(
+      new PolicyStatement({
+        effect: Effect.ALLOW,
+        actions: ["cognito-idp:DescribeUserPoolClient"],
+        resources: [
+          gateway.userPool?.userPoolArn ??
+            `arn:aws:cognito-idp:${this.region}:${this.account}:userpool/*`,
+        ],
+      }),
+    );
 
     this.agentRuntimeArn = runtime.agentRuntimeArn;
 
@@ -254,6 +312,27 @@ export class AgentStack extends Stack {
       value: this.agentRuntimeArn,
       description: "AgentCore runtime ARN",
       exportName: `${this.stackName}-agent-runtime-arn`,
+    });
+
+    // ── Gateway outputs ────────────────────────────────────────────────────
+    // The agent uses these to connect to the gateway over MCP (HTTP) and to
+    // obtain an OAuth access token via the client_credentials grant.
+    new CfnOutput(this, "GatewayUrl", {
+      value: gateway.gatewayUrl ?? "",
+      description: "AgentCore Gateway MCP endpoint URL",
+      exportName: `${this.stackName}-gateway-url`,
+    });
+
+    new CfnOutput(this, "GatewayTokenEndpoint", {
+      value: gateway.tokenEndpointUrl ?? "",
+      description: "OAuth2 token endpoint (client_credentials) for the gateway",
+      exportName: `${this.stackName}-gateway-token-endpoint`,
+    });
+
+    new CfnOutput(this, "GatewayOAuthScopes", {
+      value: (gateway.oauthScopes ?? []).join(","),
+      description: "OAuth2 scopes for the gateway client_credentials flow",
+      exportName: `${this.stackName}-gateway-oauth-scopes`,
     });
   }
 }
