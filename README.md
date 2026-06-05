@@ -56,6 +56,24 @@ Estos tres valores forman el **prefix** de todos los recursos:
 
 ---
 
+## Paso 0 — Bootstrap de CDK
+
+Si es la primera vez que usás CDK en esta cuenta y región, necesitás ejecutar el bootstrap. Esto crea los recursos que CDK necesita para deployar (bucket S3 de staging, roles IAM, etc.):
+
+```bash
+cdk bootstrap aws://<ACCOUNT_ID>/us-east-1
+```
+
+Podés obtener tu Account ID con:
+
+```bash
+aws sts get-caller-identity --query Account --output text
+```
+
+> **Nota:** el bootstrap solo se ejecuta una vez por cuenta/región. Si otro participante del workshop ya lo hizo en la misma cuenta, no hace falta repetirlo.
+
+---
+
 ## Paso 0 — Instalar dependencias
 
 ```bash

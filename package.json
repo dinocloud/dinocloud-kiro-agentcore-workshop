@@ -9,7 +9,7 @@
     "watch": "tsc -w",
     "test": "jest",
     "cdk": "cdk",
-    "deploy:paso1": "cdk deploy '*-InfraStack' --require-approval never",
+    "deploy:paso1": "mkdir -p resources/frontend/build && cdk deploy '*-InfraStack' --require-approval never",
     "deploy:paso2": "cdk deploy '*-DatabaseStack' '*-AgentcoreStack' '*-CognitoAuthStack' '*-BackendStack' --require-approval never",
     "deploy:paso3": "cd resources/frontend && npm install && npm run build && cd ../.. && cdk deploy '*-FrontendStack' --require-approval never",
     "deploy:all": "npm run deploy:infra && npm run deploy:backend && npm run deploy:frontend"
